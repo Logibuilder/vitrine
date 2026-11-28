@@ -1,7 +1,6 @@
 package com.example.vitrine.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,14 +22,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import com.example.vitrine.ui.theme.VitrineColors
 import com.example.vitrine.ui.theme.VitrineDimens
 import com.example.vitrine.ui.theme.VitrineShapes
 
 /**
- * Carte : surface aux grands coins arrondis, filet fin et ombre très douce.
+ * Carte : surface blanche aux grands coins arrondis, sans filet, à peine détachée du fond.
  * Brique de base de tous les écrans.
  * Avec [onClick], toute la carte devient touchable (effet d'appui dessiné par-dessus le fond).
  */
@@ -46,7 +47,6 @@ fun VitrineCard(
             .softShadow()
             .clip(VitrineShapes.Card)
             .background(VitrineColors.Surface)
-            .border(1.dp, VitrineColors.Divider, VitrineShapes.Card)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
@@ -63,29 +63,28 @@ fun VitrineCard(
 internal fun Modifier.softShadow(
     shape: Shape = VitrineShapes.Card,
 ): Modifier = shadow(
-    elevation = 10.dp,
+    elevation = 6.dp,
     shape = shape,
     clip = false,
-    ambientColor = Color.Black.copy(alpha = 0.04f),
-    spotColor = Color.Black.copy(alpha = 0.10f),
+    ambientColor = Color.Black.copy(alpha = 0.02f),
+    spotColor = Color.Black.copy(alpha = 0.05f),
 )
 
-/** Libellé de section : petites capitales espacées, discrètes. */
+/** Libellé de section : petit, gris, en casse normale. */
 @Composable
 fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        letterSpacing = 1.2.sp,
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
         color = VitrineColors.TextMuted,
         modifier = modifier,
     )
 }
 
-/** État dans une petite pastille teintée : point de couleur et texte (ex. « ● En cours »). */
+/** État : point de couleur suivi du texte dans la même couleur (ex. « ● En cours »). */
 @Composable
 fun StatusDot(
     text: String,
@@ -93,24 +92,41 @@ fun StatusDot(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .clip(VitrineShapes.Pill)
-            .background(color.copy(alpha = 0.12f))
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(6.dp)
+                .size(7.dp)
                 .clip(CircleShape)
                 .background(color),
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = VitrineColors.TextPrimary,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = color,
             maxLines = 1,
         )
+    }
+}
+
+/** Petite case arrondie qui porte une icône (comme les cases Date / Time de DocSpot). */
+@Composable
+fun IconTile(
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    background: Color = VitrineColors.SurfaceMuted,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.32f))
+            .background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }

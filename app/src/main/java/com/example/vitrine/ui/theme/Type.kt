@@ -35,10 +35,10 @@ val Typography = Typography(
     // Titre d'écran : grand, serré, aligné à gauche
     headlineSmall = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.6).sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 30.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.8).sp,
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.Default,

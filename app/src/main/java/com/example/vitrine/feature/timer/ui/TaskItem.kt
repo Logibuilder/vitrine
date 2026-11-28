@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.vitrine.R
+import com.example.vitrine.core.ui.components.IconTile
 import com.example.vitrine.core.ui.components.StatusDot
 import com.example.vitrine.core.ui.components.VitrineCard
 import com.example.vitrine.core.util.formatStopwatch
@@ -40,12 +43,11 @@ import com.example.vitrine.feature.timer.viewmodel.TaskTimerItem
 import com.example.vitrine.ui.theme.VitrineColors
 
 /**
- * Carte d'une tâche :
- * - en haut : nom et état (en cours, en pause, objectif atteint) ;
- * - au milieu : grand chrono et temps total, puis les boutons
- *   [remise à zéro] [modifier] [supprimer] [lecture / pause] ;
- * - en bas : barre de progression vers l'objectif, du vert au rouge
- *   (c'est le seul élément coloré selon l'avancement).
+ * Carte d'une tâche, compacte :
+ * - en haut : initiale dans une case, nom et état (● En cours, ● En pause…), et le temps à droite ;
+ * - la barre de progression vers l'objectif, du vert au rouge ;
+ * - en bas : temps restant, objectif et total à gauche, puis
+ *   [modifier] [supprimer] [remise à zéro] [lecture / pause].
  * Le glisser-déposer (appui long) est branché par l'écran, via [modifier].
  */
 @Composable
@@ -58,7 +60,6 @@ fun TaskItem(
     modifier: Modifier = Modifier,
     isDragging: Boolean = false,
 ) {
-    val progress = item.goalProgress
     // La carte se soulève légèrement pendant qu'on la déplace
     val scale by animateFloatAsState(if (isDragging) 1.03f else 1f, label = "drag-scale")
 
@@ -70,27 +71,34 @@ fun TaskItem(
     ) {
         Header(item)
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(12.dp))
+        GoalProgressBar(progress = item.goalProgress)
+        Spacer(Modifier.height(10.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            // Serré mais lisible : le chrono garde la place pour « 1:04:07 » même avec 4 boutons
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(Modifier.weight(1f)) {
+                val difference = item.currentMillis - item.goalMillis
                 Text(
-                    text = formatStopwatch(item.currentMillis),
-                    style = MaterialTheme.typography.headlineMedium.merge(
-                        // Chiffres de même largeur : le temps ne « tremble » pas
-                        TextStyle(fontFeatureSettings = "tnum"),
-                    ),
-                    // Seule la barre de progression porte la couleur de l'avancement
-                    color = if (item.canReset) VitrineColors.TextPrimary else VitrineColors.TextMuted,
+                    text = if (difference >= 0) {
+                        stringResource(R.string.timer_goal_exceeded, formatTotal(difference))
+                    } else {
+                        stringResource(R.string.timer_goal_remaining, formatTotal(-difference))
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = VitrineColors.TextPrimary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.timer_total, formatTotal(item.totalMillis)),
+                    text = stringResource(
+                        R.string.timer_goal_and_total,
+                        formatTotal(item.goalMillis),
+                        formatTotal(item.totalMillis),
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = VitrineColors.TextMuted,
                     maxLines = 1,
@@ -98,14 +106,12 @@ fun TaskItem(
                 )
             }
 
-
-
             SmallButton(stringResource(R.string.timer_edit), onEdit) {
-                EditIcon(VitrineColors.TextPrimary, Modifier.size(16.dp))
+                EditIcon(VitrineColors.TextPrimary, Modifier.size(15.dp))
             }
 
             SmallButton(stringResource(R.string.timer_delete_task), onDelete) {
-                TrashIcon(VitrineColors.Danger, Modifier.size(16.dp))
+                TrashIcon(VitrineColors.Danger, Modifier.size(15.dp))
             }
 
             AnimatedVisibility(
@@ -114,58 +120,76 @@ fun TaskItem(
                 exit = fadeOut() + scaleOut(),
             ) {
                 SmallButton(stringResource(R.string.timer_reset), onReset) {
-                    StopIcon(VitrineColors.TextPrimary, Modifier.size(16.dp))
+                    StopIcon(VitrineColors.TextPrimary, Modifier.size(15.dp))
                 }
             }
 
-            // Encre pour lancer (action principale), neutre pour mettre en pause
+            // Bouton noir pour lancer (action principale), neutre pour mettre en pause
             RoundIconButton(
                 contentDescription = stringResource(if (item.isRunning) R.string.timer_pause else R.string.timer_start),
                 background = if (item.isRunning) VitrineColors.SurfaceMuted else VitrineColors.Ink,
-                size = 52.dp,
+                size = 42.dp,
                 onClick = onToggle,
             ) {
                 if (item.isRunning) {
-                    PauseIcon(VitrineColors.TextPrimary, Modifier.size(22.dp))
+                    PauseIcon(VitrineColors.TextPrimary, Modifier.size(18.dp))
                 } else {
-                    PlayIcon(VitrineColors.OnInk, Modifier.size(22.dp))
+                    PlayIcon(VitrineColors.OnInk, Modifier.size(18.dp))
                 }
             }
         }
-
-        Spacer(Modifier.height(10.dp))
-        GoalProgressBar(progress = progress)
-        Spacer(Modifier.height(4.dp))
-        GoalCaption(item)
     }
 }
 
-/** Nom de la tâche et son état. */
+/** Initiale de la tâche dans une case, nom et état, et le temps du chrono à droite. */
 @Composable
 private fun Header(item: TaskTimerItem) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = item.name,
-            style = MaterialTheme.typography.titleMedium,
-            color = VitrineColors.TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        when {
-            item.goalReached && item.isRunning ->
-                StatusDot(stringResource(R.string.timer_goal_reached_status), VitrineColors.Danger)
-            item.isRunning -> StatusDot(stringResource(R.string.timer_running), VitrineColors.Accent)
-            item.canReset -> StatusDot(stringResource(R.string.timer_paused), VitrineColors.Warning)
+        IconTile(size = 38.dp) {
+            Text(
+                text = item.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = VitrineColors.TextPrimary,
+            )
         }
+        Spacer(Modifier.width(10.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = VitrineColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            when {
+                item.goalReached && item.isRunning ->
+                    StatusDot(stringResource(R.string.timer_goal_reached_status), VitrineColors.Danger)
+                item.isRunning -> StatusDot(stringResource(R.string.timer_running), VitrineColors.Accent)
+                item.canReset -> StatusDot(stringResource(R.string.timer_paused), VitrineColors.Warning)
+                else -> StatusDot(stringResource(R.string.timer_ready), VitrineColors.TextMuted)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = formatStopwatch(item.currentMillis),
+            style = MaterialTheme.typography.headlineMedium.merge(
+                // Chiffres de même largeur : le temps ne « tremble » pas
+                TextStyle(fontFeatureSettings = "tnum"),
+            ),
+            color = if (item.canReset) VitrineColors.TextPrimary else VitrineColors.TextMuted,
+            maxLines = 1,
+        )
     }
 }
 
-/** Petit bouton rond secondaire (remise à zéro, modifier, supprimer). */
+/** Petit bouton rond secondaire (modifier, supprimer, remise à zéro). */
 @Composable
 private fun SmallButton(
     contentDescription: String,
@@ -179,29 +203,4 @@ private fun SmallButton(
         onClick = onClick,
         icon = icon,
     )
-}
-
-/** « Objectif : 25 min » à gauche ; « Reste 12 min » ou « Dépassé de 3 min » à droite. */
-@Composable
-private fun GoalCaption(item: TaskTimerItem) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = stringResource(R.string.timer_goal_caption, formatTotal(item.goalMillis)),
-            style = MaterialTheme.typography.labelSmall,
-            color = VitrineColors.TextMuted,
-        )
-        val difference = item.currentMillis - item.goalMillis
-        Text(
-            text = if (difference >= 0) {
-                stringResource(R.string.timer_goal_exceeded, formatTotal(difference))
-            } else {
-                stringResource(R.string.timer_goal_remaining, formatTotal(-difference))
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = VitrineColors.TextMuted,
-        )
-    }
 }

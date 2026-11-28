@@ -1,5 +1,6 @@
 package com.example.vitrine.feature.text.ui.editor
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -8,7 +9,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,18 +22,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -88,6 +88,7 @@ fun TextEditorScreen(
         onNavigate = onNavigate,
     ) {
         val keyboardVisible = WindowInsets.isImeVisible
+        val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
         val message: @Composable () -> Unit = {
             MessageField(
@@ -117,77 +118,51 @@ fun TextEditorScreen(
             )
         }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        ) {
-            val gap = VitrineDimens.SectionGap
-
-            if (maxWidth > maxHeight) {
-                // Paysage : deux colonnes. À gauche la saisie et les couleurs (qui défilent si besoin),
-                // à droite l'aperçu sur toute la hauteur. S'il reste trop peu de place (clavier ouvert),
-                // l'ensemble garde la hauteur minimale de l'aperçu et devient défilable.
-                val rowHeight = maxOf(maxHeight, PreviewMinHeight)
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(rowHeight),
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(gap),
-                        ) {
-                            message()
-                            colors()
-                        }
-                        preview(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                    }
-                }
-            } else {
-                // Portrait : saisie, aperçu, couleurs. L'aperçu prend la place restante
-                // sans jamais descendre sous sa hauteur minimale ; si ça ne tient pas, l'écran défile.
-                // Pendant la saisie, les couleurs se masquent pour laisser la place à l'aperçu.
-                var messageHeight by remember { mutableIntStateOf(0) }
-                var colorsHeight by remember { mutableIntStateOf(0) }
-                val density = LocalDensity.current
-
-                val otherHeights = with(density) {
-                    val colors = if (keyboardVisible) 0 else colorsHeight
-                    (messageHeight + colors).toDp()
-                }
-                val gaps = if (keyboardVisible) gap else gap * 2
-                val previewHeight = (maxHeight - otherHeights - gaps).coerceAtLeast(PreviewMinHeight)
-
+        // Mise en page choisie selon l'orientation du téléphone, et non selon la place restante :
+        // à l'ouverture du clavier, la zone devient plus large que haute. Aucun élément ne change
+        // de place quand le clavier s'ouvre : le champ de saisie garde son focus.
+        val gap = VitrineDimens.SectionGap
+        if (isLandscape) {
+            // Paysage : deux colonnes. À gauche la saisie et les couleurs (qui défilent si besoin),
+            // à droite l'aperçu sur toute la hauteur.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
+                        .fillMaxHeight()
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Box(Modifier.onSizeChanged { messageHeight = it.height }) { message() }
-                    preview(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(previewHeight)
-                    )
-                    AnimatedVisibility(
-                        visible = !keyboardVisible,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
-                    ) {
-                        Box(Modifier.onSizeChanged { colorsHeight = it.height }) { colors() }
-                    }
+                    message()
+                    colors()
                 }
+                preview(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+        } else {
+            // Portrait : saisie, aperçu (place restante, avec un minimum), couleurs.
+            // Pendant la saisie, les couleurs se masquent pour laisser la place à l'aperçu.
+            message()
+            preview(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .heightIn(min = PreviewMinHeight)
+            )
+            AnimatedVisibility(
+                visible = !keyboardVisible,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                colors()
             }
         }
     }
@@ -211,9 +186,16 @@ private fun MessageField(
     VitrineCard {
         SectionLabel(stringResource(R.string.text_section_message))
         Spacer(Modifier.height(VitrineDimens.LabelGap))
+        // Le texte affiché est gardé ici et mis à jour à chaque touche, sans attendre le ViewModel
+        // (asynchrone) : le champ ne « saute » pas et le clavier n'est jamais réinitialisé.
+        var text by rememberSaveable { mutableStateOf(draft) }
+        LaunchedEffect(draft) { if (draft != text) text = draft } // « Effacer », restauration…
         BasicTextField(
-            value = draft,
-            onValueChange = onDraftChange,
+            value = text,
+            onValueChange = { value ->
+                text = value.replace("\n", "")
+                onDraftChange(value)
+            },
             singleLine = false,
             minLines = 3,
             maxLines = 3,
@@ -229,7 +211,7 @@ private fun MessageField(
             ),
             cursorBrush = SolidColor(VitrineColors.Accent),
             decorationBox = { inner ->
-                if (draft.isEmpty()) {
+                if (text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.text_placeholder),
                         color = VitrineColors.TextMuted,

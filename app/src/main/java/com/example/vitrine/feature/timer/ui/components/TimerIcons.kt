@@ -122,3 +122,25 @@ fun TrashIcon(color: Color, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Petite horloge au trait : cadran et deux aiguilles. */
+@Composable
+fun ClockIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.11f
+        drawCircle(color, radius = size.minDimension * 0.42f, style = Stroke(stroke))
+        drawLine(color, center, Offset(center.x, size.height * 0.27f), stroke, StrokeCap.Round)
+        drawLine(color, center, Offset(size.width * 0.66f, size.height * 0.60f), stroke, StrokeCap.Round)
+    }
+}
+
+/** Cible au trait : deux cercles et un point central (objectif). */
+@Composable
+fun TargetIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.11f
+        drawCircle(color, radius = size.minDimension * 0.42f, style = Stroke(stroke))
+        drawCircle(color, radius = size.minDimension * 0.22f, style = Stroke(stroke))
+        drawCircle(color, radius = size.minDimension * 0.06f)
+    }
+}

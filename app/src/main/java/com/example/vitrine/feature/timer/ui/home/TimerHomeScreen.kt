@@ -1,5 +1,9 @@
 package com.example.vitrine.feature.timer.ui.home
 
+import androidx.compose.foundation.layout.padding
+import com.example.vitrine.ui.theme.VitrineShapes
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +26,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +47,8 @@ import com.example.vitrine.core.ui.components.StatusDot
 import com.example.vitrine.core.ui.components.VitrineCard
 import com.example.vitrine.core.ui.components.VitrineScreen
 import com.example.vitrine.domain.model.Task
+import com.example.vitrine.domain.model.moved
+import com.example.vitrine.domain.model.orderedBy
 import com.example.vitrine.feature.timer.ui.TaskItem
 import com.example.vitrine.feature.timer.ui.components.PlusIcon
 import com.example.vitrine.feature.timer.ui.components.RoundIconButton
@@ -64,8 +72,7 @@ fun TimerHomeScreen(
     onReset: (Long) -> Unit,
     onUpdate: (taskId: Long, name: String, goalMillis: Long) -> Unit,
     onDelete: (Long) -> Unit,
-    onMoveTask: (fromId: Long, toId: Long) -> Unit,
-    onTaskDragEnd: () -> Unit,
+    onReorderTasks: (orderedIds: List<Long>) -> Unit,
     exactAlarmAllowed: Boolean,
     onAllowExactAlarm: () -> Unit,
     onNavigate: (AppDestination) -> Unit,
@@ -92,11 +99,19 @@ fun TimerHomeScreen(
             EmptyCard(Modifier.weight(1f))
         } else {
             // Glisser-déposer : appui long sur une carte, puis on la fait glisser à sa nouvelle place.
-            // Les clés des éléments sont les identifiants des tâches.
+            // La bibliothèque exige que la liste change immédiatement à chaque déplacement :
+            // l'ordre en cours est donc gardé ici, dans un état Compose (synchrone), et non dans
+            // le ViewModel (asynchrone). Au lâcher, l'ordre final est envoyé pour être enregistré.
             val haptics = LocalHapticFeedback.current
             val listState = rememberLazyListState()
+            var dragOrder by remember { mutableStateOf<List<Long>>(emptyList()) }
+            val latestItems by rememberUpdatedState(state.items)
+            val shownItems = state.items.orderedBy(dragOrder) { it.id }
+
+            fun currentIds(): List<Long> = latestItems.orderedBy(dragOrder) { it.id }.map { it.id }
+
             val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-                onMoveTask(from.key as Long, to.key as Long)
+                dragOrder = currentIds().moved(from.key as Long, to.key as Long)
             }
 
             LazyColumn(
@@ -106,7 +121,7 @@ fun TimerHomeScreen(
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(VitrineDimens.SectionGap),
             ) {
-                items(state.items, key = { it.id }) { item ->
+                items(shownItems, key = { it.id }) { item ->
                     ReorderableItem(reorderState, key = item.id) { isDragging ->
                         TaskItem(
                             item = item,
@@ -119,7 +134,7 @@ fun TimerHomeScreen(
                                 onDragStarted = {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
-                                onDragStopped = { onTaskDragEnd() },
+                                onDragStopped = { onReorderTasks(currentIds()) },
                             ),
                         )
                     }
@@ -188,46 +203,49 @@ private fun NewTaskCard(
     onNameChange: (String) -> Unit,
     onAdd: () -> Unit,
 ) {
-    VitrineCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    // Barre en pilule, comme le champ de recherche des maquettes
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(VitrineShapes.Pill)
+            .background(VitrineColors.Surface)
+            .padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            BasicTextField(
+                value = name,
+                onValueChange = onNameChange,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { if (canAdd) onAdd() }),
+                textStyle = TextStyle(fontSize = 17.sp, color = VitrineColors.TextPrimary),
+                cursorBrush = SolidColor(VitrineColors.Accent),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    if (name.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.timer_new_task_placeholder),
+                            fontSize = 17.sp,
+                            color = VitrineColors.TextMuted,
+                        )
+                    }
+                    inner()
+                },
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        RoundIconButton(
+            contentDescription = stringResource(R.string.timer_add_task),
+            background = VitrineColors.Ink,
+            size = 40.dp,
+            enabled = canAdd,
+            onClick = onAdd,
         ) {
-            Box(Modifier.weight(1f)) {
-                BasicTextField(
-                    value = name,
-                    onValueChange = onNameChange,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { if (canAdd) onAdd() }),
-                    textStyle = TextStyle(fontSize = 17.sp, color = VitrineColors.TextPrimary),
-                    cursorBrush = SolidColor(VitrineColors.Accent),
-                    modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
-                        if (name.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.timer_new_task_placeholder),
-                                fontSize = 17.sp,
-                                color = VitrineColors.TextMuted,
-                            )
-                        }
-                        inner()
-                    },
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            RoundIconButton(
-                contentDescription = stringResource(R.string.timer_add_task),
-                background = VitrineColors.Ink,
-                size = 40.dp,
-                enabled = canAdd,
-                onClick = onAdd,
-            ) {
-                PlusIcon(VitrineColors.OnInk, Modifier.size(18.dp))
-            }
+            PlusIcon(VitrineColors.OnInk, Modifier.size(18.dp))
         }
     }
 }

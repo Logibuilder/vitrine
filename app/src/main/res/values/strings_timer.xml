@@ -11,6 +11,8 @@
     <string name="timer_empty_body">Donnez-lui un nom, puis lancez son chrono. Il continue de tourner même application fermée.</string>
 
     <string name="timer_running">En cours</string>
+    <string name="timer_ready">Prêt</string>
+    <string name="timer_goal_and_total">Objectif %1$s · Total %2$s</string>
     <string name="timer_paused">En pause</string>
     <string name="timer_total">Total : %1$s</string>
     <string name="timer_start">Lancer le chrono</string>

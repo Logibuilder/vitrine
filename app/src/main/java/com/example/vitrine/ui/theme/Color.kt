@@ -54,6 +54,22 @@ object VitrineColors {
     val OnInk: Color
         @Composable get() = themed(R.color.vitrine_light_on_ink, R.color.vitrine_dark_on_ink)
 
+    /** Fond du menu du bas (noir en clair). */
+    val Nav: Color
+        @Composable get() = themed(R.color.vitrine_light_nav, R.color.vitrine_dark_nav)
+
+    /** Pilule de l'onglet courant dans le menu. */
+    val NavSelected: Color
+        @Composable get() = themed(R.color.vitrine_light_nav_selected, R.color.vitrine_dark_nav_selected)
+
+    /** Icônes du menu. */
+    val OnNav: Color
+        @Composable get() = themed(R.color.vitrine_light_on_nav, R.color.vitrine_dark_on_nav)
+
+    /** Icône et texte de l'onglet courant. */
+    val OnNavSelected: Color
+        @Composable get() = themed(R.color.vitrine_light_on_nav_selected, R.color.vitrine_dark_on_nav_selected)
+
     /** Émeraude : état actif, curseur, progression. Utilisée avec parcimonie. */
     val Accent: Color
         @Composable get() = themed(R.color.vitrine_light_accent, R.color.vitrine_dark_accent)

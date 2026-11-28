@@ -30,10 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.vitrine.core.navigation.AppDestination
 import com.example.vitrine.ui.theme.LocalThemeController
 import com.example.vitrine.ui.theme.VitrineColors
@@ -106,9 +107,10 @@ fun VitrineScreen(
 }
 
 /**
- * En-tête : à gauche, le nom de la fonctionnalité en petites capitales puis le grand titre ;
- * à droite, le bouton de thème.
- * Le bouton n'apparaît que si un [LocalThemeController] est fourni (pas dans les aperçus).
+ * En-tête, comme « Hi Nixtio, / How can I help you today? » :
+ * le nom de la fonctionnalité en gris, suivi d'une virgule, puis le titre en noir, en grand.
+ * Le bouton de thème est en haut à droite.
+ * Il n'apparaît que si un [LocalThemeController] est fourni (pas dans les aperçus).
  */
 @Composable
 private fun ScreenHeader(
@@ -120,24 +122,21 @@ private fun ScreenHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = VitrineColors.TextMuted)) { append("$eyebrow,\n") }
+                append(title)
+            },
+            style = MaterialTheme.typography.headlineSmall,
+            color = VitrineColors.TextPrimary,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = eyebrow.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.6.sp,
-                color = VitrineColors.Accent,
-                maxLines = 1,
-            )
-            ScreenTitle(title)
-        }
+        )
 
         if (themeController != null) {
             ThemeToggleButton(

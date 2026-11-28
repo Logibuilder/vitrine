@@ -19,7 +19,7 @@ object VitrineDimens {
 
     val CardPadding = 18.dp
 
-    val CardRadius = 28.dp
+    val CardRadius = 24.dp
     val MenuRadius = 22.dp
     val ControlRadius = 16.dp
 }

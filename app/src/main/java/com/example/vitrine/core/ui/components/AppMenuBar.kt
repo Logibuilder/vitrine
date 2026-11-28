@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -40,8 +39,8 @@ import com.example.vitrine.ui.theme.VitrineColors
 import com.example.vitrine.ui.theme.VitrineShapes
 
 /**
- * Menu de navigation flottant, en forme de pilule.
- * Chaque fonctionnalité a son icône ; l'élément courant s'élargit dans une pilule d'encre
+ * Menu de navigation flottant : une pilule noire.
+ * Chaque fonctionnalité a son icône ; l'élément courant s'élargit dans une pilule blanche
  * et affiche son nom.
  */
 @Composable
@@ -53,11 +52,10 @@ fun AppMenuBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(62.dp)
             .softShadow(VitrineShapes.Pill)
             .clip(VitrineShapes.Pill)
-            .background(VitrineColors.Surface)
-            .border(1.dp, VitrineColors.Divider, VitrineShapes.Pill)
+            .background(VitrineColors.Nav)
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -81,11 +79,11 @@ private fun RowScope.MenuItem(
     // L'élément courant prend environ deux fois plus de place, pour loger son nom
     val weight by animateFloatAsState(if (selected) 2.1f else 1f, label = "menu-item-weight")
     val background by animateColorAsState(
-        targetValue = if (selected) VitrineColors.Ink else Color.Transparent,
+        targetValue = if (selected) VitrineColors.NavSelected else Color.Transparent,
         label = "menu-item-background",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) VitrineColors.OnInk else VitrineColors.TextMuted,
+        targetValue = if (selected) VitrineColors.OnNavSelected else VitrineColors.OnNav,
         label = "menu-item-content",
     )
 
